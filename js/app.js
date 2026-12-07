@@ -184,6 +184,7 @@
           <button class="btn-pill-red" id="btn-logout" type="button">Đăng xuất</button>
         `;
         document.getElementById('btn-logout')?.addEventListener('click', () => {
+          window.EVANUS_BACKEND?.signOut();
           state.user = null;
           saveState();
           updateHeaderBadges();
@@ -208,6 +209,7 @@
           <button class="btn-pill-red" id="btn-mobile-logout" type="button">Đăng xuất</button>
         `;
         document.getElementById('btn-mobile-logout')?.addEventListener('click', () => {
+          window.EVANUS_BACKEND?.signOut();
           state.user = null;
           saveState();
           updateHeaderBadges();
@@ -1085,7 +1087,10 @@
             <h1>${dest.name}</h1>
             <p>${dest.tagline}</p>
             <div style="display:flex;flex-wrap:wrap;gap:12px;">
-              <button type="button" class="btn-pill-red" onclick="window.addToAiPlanner('${dest.slug}', '${escapeHtml(dest.name)}'); location.hash='#/ai-planner';">
+              <button type="button" class="btn-pill-red" onclick="window.openConsultModal('${escapeHtml(dest.name)}')">
+                📩 Đặt tour / Tư vấn ngay
+              </button>
+              <button type="button" class="btn-pill-outline" onclick="window.addToAiPlanner('${dest.slug}', '${escapeHtml(dest.name)}'); location.hash='#/ai-planner';">
                 ✨ Thêm vào AI Itinerary Planner
               </button>
               <button type="button" class="btn-pill-outline" data-bookmark-id="${dest.slug}" onclick="window.toggleSave('${dest.slug}', '${escapeHtml(dest.name)}')">
@@ -1763,9 +1768,16 @@
                 <div class="result-item-card">
                   <div>
                     <strong>${escapeHtml(bk.itemName)}</strong>
-                    <div style="font-size:13px;color:var(--hv-muted);">Mã đặt chỗ: <strong>${bk.code}</strong> · Ngày: ${bk.date} · ${bk.guests} khách</div>
+                    <div style="font-size:13px;color:var(--hv-muted);">
+                      Mã: <strong>${escapeHtml(bk.code)}</strong> · Ngày: ${escapeHtml(bk.date)} · ${escapeHtml(bk.guests)} khách
+                      ${bk.customerPhone ? ` · SĐT: ${escapeHtml(bk.customerPhone)}` : ''}
+                      ${bk.paymentMethod ? ` · ${escapeHtml(bk.paymentMethod)}` : ''}
+                    </div>
                   </div>
-                  <span class="price-tag" style="font-size:17px;">${bk.price}</span>
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    ${renderStatusBadge(bk.status || 'pending')}
+                    <span class="price-tag" style="font-size:17px;">${escapeHtml(bk.price)}</span>
+                  </div>
                 </div>`
                 )
                 .join('')}
@@ -1956,30 +1968,80 @@
     );
   };
 
+  const STATUS_LABELS = {
+    pending: { text: 'Chờ xác nhận', cls: 'status-badge--pending' },
+    contacted: { text: 'Đã liên hệ', cls: 'status-badge--contacted' },
+    confirmed: { text: 'Đã xác nhận', cls: 'status-badge--confirmed' },
+    completed: { text: 'Hoàn tất', cls: 'status-badge--completed' },
+    cancelled: { text: 'Đã hủy', cls: 'status-badge--cancelled' }
+  };
+
+  function renderStatusBadge(status) {
+    const info = STATUS_LABELS[status] || STATUS_LABELS.pending;
+    return `<span class="status-badge ${info.cls}">${info.text}</span>`;
+  }
+
+  function isValidVnPhone(raw) {
+    const cleaned = String(raw || '').replace(/[\s.-]/g, '');
+    return /^(\+?84|0)[35789]\d{8}$/.test(cleaned) || /^\d{9,12}$/.test(cleaned);
+  }
+
   window.openAuthModal = function (mode) {
     const isReg = mode === 'register';
+    const backend = window.EVANUS_BACKEND;
+    const isCloud = backend?.getStatusSummary()?.mode === 'supabase';
     openModal(`
       <h2 class="hv-h2" style="font-size:28px;margin-bottom:6px;">${isReg ? 'Đăng ký tài khoản' : 'Đăng nhập'}</h2>
-      <p style="color:var(--hv-muted);font-size:14px;margin-bottom:18px;">Lưu điểm đến yêu thích, đồng bộ lịch trình AI và quản lý đặt chỗ du lịch Việt Nam.</p>
+      <p style="color:var(--hv-muted);font-size:14px;margin-bottom:18px;">
+        Lưu điểm đến yêu thích, đồng bộ lịch trình AI và quản lý đặt chỗ du lịch Việt Nam.
+        ${isCloud ? '<br><strong style="color:var(--hv-green);">✓ Đang kết nối Supabase Auth</strong>' : ''}
+      </p>
       <form id="auth-modal-form" style="display:flex;flex-direction:column;gap:12px;">
         ${isReg ? `<div><label style="font-size:12.5px;font-weight:700;">Họ và tên</label><input required id="auth-name" class="form-control" placeholder="Nguyễn Văn A"></div>` : ''}
         <div><label style="font-size:12.5px;font-weight:700;">Email</label><input required type="email" id="auth-email" class="form-control" placeholder="ban@example.com"></div>
-        <div><label style="font-size:12.5px;font-weight:700;">Mật khẩu</label><input required type="password" id="auth-pass" class="form-control" placeholder="••••••••"></div>
-        <button type="submit" class="btn-pill-red" style="height:44px;">${isReg ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
+        <div><label style="font-size:12.5px;font-weight:700;">Mật khẩu</label><input required minlength="6" type="password" id="auth-pass" class="form-control" placeholder="••••••••"></div>
+        <div id="auth-error-msg" style="display:none;color:#dc2626;font-size:13px;font-weight:600;"></div>
+        <button type="submit" id="auth-submit-btn" class="btn-pill-red" style="height:44px;">${isReg ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
       </form>
       <p style="font-size:13px;margin-top:14px;text-align:center;">
         ${isReg ? `Đã có tài khoản? <a href="javascript:void(0)" style="color:var(--hv-red);font-weight:700;" onclick="window.openAuthModal('login')">Đăng nhập</a>` : `Chưa có tài khoản? <a href="javascript:void(0)" style="color:var(--hv-red);font-weight:700;" onclick="window.openAuthModal('register')">Đăng ký ngay</a>`}
       </p>
     `);
-    document.getElementById('auth-modal-form')?.addEventListener('submit', (e) => {
+    document.getElementById('auth-modal-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = document.getElementById('auth-email')?.value || '';
-      const name = document.getElementById('auth-name')?.value || email.split('@')[0] || 'Du khách';
-      state.user = { name, email };
-      saveState();
-      updateHeaderBadges();
-      closeModal();
-      showToast(`Chào mừng ${name} đến với Visit Vietnam!`);
+      const email = (document.getElementById('auth-email')?.value || '').trim();
+      const pass = document.getElementById('auth-pass')?.value || '';
+      const name = (document.getElementById('auth-name')?.value || email.split('@')[0] || 'Du khách').trim();
+      const btn = document.getElementById('auth-submit-btn');
+      const errBox = document.getElementById('auth-error-msg');
+      if (errBox) errBox.style.display = 'none';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang xử lý...';
+      }
+      try {
+        const res = isReg
+          ? await backend.signUp(name, email, pass)
+          : await backend.signIn(email, pass);
+        state.user = res.user;
+        saveState();
+        updateHeaderBadges();
+        closeModal();
+        showToast(
+          res.needsEmailConfirm
+            ? `Đã đăng ký ${res.user.email}! Vui lòng kiểm tra email xác nhận.`
+            : `Chào mừng ${res.user.name} đến với EVANUS Tourism!`
+        );
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = err.message || 'Không thể đăng nhập. Vui lòng thử lại.';
+          errBox.style.display = 'block';
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = isReg ? 'Tạo tài khoản' : 'Đăng nhập';
+        }
+      }
     });
   };
 
@@ -1997,8 +2059,9 @@
         ${it.days.map((d) => `<div class="info-card" style="padding:12px 14px;background:var(--hv-bg);font-size:14px;">${d}</div>`).join('')}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;">
-        <button type="button" class="btn-pill-red" onclick="window.downloadItineraryGuide('${it.id}')">⬇ Tải cẩm nang lịch trình</button>
-        <a href="tel:0924108708" class="btn-pill-outline">📞 Liên hệ đặt tour: 0924 108 708</a>
+        <button type="button" class="btn-pill-red" onclick="window.openConsultModal('${escapeHtml(it.title)}')">📩 Đặt tour / Giữ chỗ ngay</button>
+        <button type="button" class="btn-pill-outline" onclick="window.downloadItineraryGuide('${it.id}')">⬇ Tải cẩm nang lịch trình</button>
+        <a href="tel:0924108708" class="btn-pill-outline">📞 Hotline: 0924 108 708</a>
       </div>
     `,
       true
@@ -2034,6 +2097,130 @@
     );
   };
 
+  function showBookingReceiptModal(summary) {
+    const bank = window.EVANUS_CONFIG?.bankTransfer || {};
+    const zaloPhone = (DATA.contact?.zalo || '0924108708').replace(/\s+/g, '');
+    const copyText = [
+      `[EVANUS] Xác nhận ${summary.isLead ? 'yêu cầu tư vấn' : 'đặt dịch vụ'} ${summary.code}`,
+      `Dịch vụ / Điểm đến: ${summary.title}`,
+      summary.price ? `Giá tham khảo: ${summary.price}` : '',
+      `Ngày dự kiến: ${summary.date || 'Chưa chốt'} · Số khách: ${summary.guests}`,
+      `Khách hàng: ${summary.name} · SĐT: ${summary.phone}`,
+      summary.paymentMethod ? `Thanh toán: ${summary.paymentMethod}` : '',
+      summary.notes ? `Ghi chú: ${summary.notes}` : ''
+    ].filter(Boolean).join('\n');
+
+    window._lastOrderSummaryText = copyText;
+
+    openModal(`
+      <div style="text-align:center;margin-bottom:14px;">
+        <div style="width:52px;height:52px;border-radius:50%;background:rgba(16,185,129,0.14);color:#047857;display:inline-flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:8px;">✓</div>
+        <h2 class="hv-h2" style="font-size:24px;margin-bottom:4px;">${summary.isLead ? 'Đã gửi yêu cầu tư vấn!' : 'Đặt giữ chỗ thành công!'}</h2>
+        <div style="font-size:13px;color:var(--hv-muted);">Mã xác nhận: <strong style="color:var(--hv-red);font-size:15px;">${escapeHtml(summary.code)}</strong></div>
+      </div>
+
+      <div class="receipt-box">
+        <div class="receipt-row"><span>Dịch vụ / Tuyến</span><strong>${escapeHtml(summary.title)}</strong></div>
+        ${summary.price ? `<div class="receipt-row"><span>Chi phí dự kiến</span><strong style="color:var(--hv-red);">${escapeHtml(summary.price)}</strong></div>` : ''}
+        <div class="receipt-row"><span>Khách hàng</span><strong>${escapeHtml(summary.name)}</strong></div>
+        <div class="receipt-row"><span>Số điện thoại</span><strong>${escapeHtml(summary.phone)}</strong></div>
+        ${summary.email ? `<div class="receipt-row"><span>Email</span><strong>${escapeHtml(summary.email)}</strong></div>` : ''}
+        <div class="receipt-row"><span>Ngày đi · Số khách</span><strong>${escapeHtml(summary.date || 'Chưa chốt')} · ${escapeHtml(summary.guests)} khách</strong></div>
+        ${summary.paymentMethod ? `<div class="receipt-row"><span>Thanh toán</span><strong>${escapeHtml(summary.paymentMethod)}</strong></div>` : ''}
+        <div class="receipt-row">
+          <span>Trạng thái lưu</span>
+          <strong>${summary.syncedCloud ? `✓ Đã đồng bộ (${escapeHtml(summary.channels.join(', '))})` : 'Đã lưu tạm trên máy · Gửi Zalo để chốt ngay'}</strong>
+        </div>
+      </div>
+
+      ${
+        summary.paymentMethod === 'Chuyển khoản ngân hàng' && bank.accountNo
+          ? `<div class="info-card" style="background:var(--hv-sand);padding:12px 14px;margin-bottom:14px;font-size:13px;">
+               <strong>Thông tin chuyển khoản:</strong><br>
+               Ngân hàng: ${escapeHtml(bank.bankName)} · STK: <strong>${escapeHtml(bank.accountNo)}</strong><br>
+               Chủ TK: ${escapeHtml(bank.accountName)} · Nội dung: <strong>${escapeHtml(summary.code)}</strong>
+             </div>`
+          : `<p style="font-size:13px;color:var(--hv-muted);margin:0 0 14px;">Nhân viên EVANUS sẽ liên hệ qua SĐT <strong>${escapeHtml(summary.phone)}</strong> hoặc Zalo <strong>0924 108 708</strong> để xác nhận lịch trình &amp; gửi hướng dẫn thanh toán.</p>`
+      }
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <a href="https://zalo.me/${zaloPhone}" target="_blank" rel="noopener noreferrer" class="btn-pill-red" style="flex:1;" onclick="navigator.clipboard?.writeText(window._lastOrderSummaryText || '')">💬 Gửi nhanh qua Zalo (đã chép mã)</a>
+        <button type="button" class="btn-pill-outline" onclick="navigator.clipboard?.writeText(window._lastOrderSummaryText || ''); window.showToast('Đã sao chép thông tin đơn!');">📋 Chép thông tin</button>
+      </div>
+    `);
+  }
+
+  window.openConsultModal = function (destName) {
+    const label = destName || 'Tour thiết kế riêng EVANUS';
+    openModal(`
+      <h2 class="hv-h2" style="font-size:25px;margin-bottom:6px;">Đặt tour / Tư vấn lịch trình</h2>
+      <p style="color:var(--hv-muted);font-size:14px;margin-bottom:16px;">Tuyến quan tâm: <strong>${escapeHtml(label)}</strong></p>
+      <form id="consult-lead-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div><label style="font-size:12.5px;font-weight:700;">Họ và tên *</label><input required class="form-control" id="lead-name" value="${state.user ? escapeHtml(state.user.name) : ''}" placeholder="Nguyễn Minh Anh"></div>
+        <div><label style="font-size:12.5px;font-weight:700;">Số điện thoại (Zalo) *</label><input required type="tel" class="form-control" id="lead-phone" placeholder="09xx xxx xxx"></div>
+        <div class="two-col-grid" style="gap:10px;">
+          <div><label style="font-size:12.5px;font-weight:700;">Ngày khởi hành dự kiến</label><input type="date" class="form-control" id="lead-date" value="2026-12-15"></div>
+          <div><label style="font-size:12.5px;font-weight:700;">Số lượng khách</label><input type="number" min="1" class="form-control" id="lead-guests" value="2"></div>
+        </div>
+        <div><label style="font-size:12.5px;font-weight:700;">Email</label><input type="email" class="form-control" id="lead-email" value="${state.user ? escapeHtml(state.user.email) : ''}" placeholder="email@example.com"></div>
+        <div><label style="font-size:12.5px;font-weight:700;">Yêu cầu riêng</label><textarea class="form-control" id="lead-notes" rows="2" style="height:auto;padding:10px 14px;" placeholder="Khách sạn, điểm đón, trẻ em đi cùng..."></textarea></div>
+        <div id="lead-err" style="display:none;color:#dc2626;font-size:13px;font-weight:600;"></div>
+        <button type="submit" id="lead-submit-btn" class="btn-pill-red" style="height:44px;">Gửi yêu cầu tư vấn</button>
+      </form>
+    `);
+
+    document.getElementById('consult-lead-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = (document.getElementById('lead-name')?.value || '').trim();
+      const phone = (document.getElementById('lead-phone')?.value || '').trim();
+      const email = (document.getElementById('lead-email')?.value || '').trim();
+      const date = document.getElementById('lead-date')?.value || '';
+      const guests = document.getElementById('lead-guests')?.value || '2';
+      const notes = (document.getElementById('lead-notes')?.value || '').trim();
+      const errEl = document.getElementById('lead-err');
+
+      if (!isValidVnPhone(phone)) {
+        if (errEl) {
+          errEl.textContent = 'Vui lòng nhập số điện thoại hợp lệ (9–12 chữ số).';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      if (errEl) errEl.style.display = 'none';
+
+      const btn = document.getElementById('lead-submit-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang gửi yêu cầu...';
+      }
+
+      const res = await window.EVANUS_BACKEND.createLead({
+        destination: label,
+        customerName: name,
+        customerPhone: phone,
+        customerEmail: email,
+        date,
+        guests,
+        notes
+      });
+
+      showToast(`Đã gửi yêu cầu tư vấn ${res.code}!`);
+      showBookingReceiptModal({
+        isLead: true,
+        code: res.code,
+        title: label,
+        name,
+        phone,
+        email,
+        date,
+        guests,
+        notes,
+        syncedCloud: res.syncedCloud,
+        channels: res.channels
+      });
+    });
+  };
+
   window.openBookingConfirm = function (catId, idx) {
     const cat = DATA.bookingCategories.find((b) => b.id === catId);
     const item = cat?.items[idx];
@@ -2045,29 +2232,94 @@
       <h2 class="hv-h2" style="font-size:26px;margin-bottom:6px;">Xác nhận đặt dịch vụ</h2>
       <p style="color:var(--hv-muted);font-size:14px;margin-bottom:16px;">${item.name} · <strong>${item.price}</strong></p>
       <form id="confirm-book-form" style="display:flex;flex-direction:column;gap:12px;">
-        <div><label style="font-size:12.5px;font-weight:700;">Họ tên hành khách / khách lưu trú</label><input required class="form-control" id="bk-name" value="${state.user ? escapeHtml(state.user.name) : ''}" placeholder="Nguyễn Minh Anh"></div>
-        <div><label style="font-size:12.5px;font-weight:700;">Email nhận vé điện tử</label><input required type="email" class="form-control" id="bk-email" value="${state.user ? escapeHtml(state.user.email) : ''}" placeholder="email@example.com"></div>
+        <div><label style="font-size:12.5px;font-weight:700;">Họ tên hành khách / khách lưu trú *</label><input required class="form-control" id="bk-name" value="${state.user ? escapeHtml(state.user.name) : ''}" placeholder="Nguyễn Minh Anh"></div>
+        <div><label style="font-size:12.5px;font-weight:700;">Số điện thoại liên hệ (Zalo) *</label><input required type="tel" class="form-control" id="bk-phone" placeholder="09xx xxx xxx"></div>
+        <div><label style="font-size:12.5px;font-weight:700;">Email nhận vé điện tử *</label><input required type="email" class="form-control" id="bk-email" value="${state.user ? escapeHtml(state.user.email) : ''}" placeholder="email@example.com"></div>
+        <div>
+          <label style="font-size:12.5px;font-weight:700;">Phương thức thanh toán</label>
+          <select id="bk-payment" class="form-control">
+            <option value="Chuyển khoản ngân hàng">Chuyển khoản ngân hàng (VietQR)</option>
+            <option value="VNPAY">VNPAY</option>
+            <option value="Thẻ VISA / MasterCard">Thẻ VISA / MasterCard</option>
+            <option value="Thanh toán tại văn phòng EVANUS">Thanh toán tại văn phòng EVANUS</option>
+          </select>
+        </div>
+        <div><label style="font-size:12.5px;font-weight:700;">Ghi chú thêm</label><input class="form-control" id="bk-notes" placeholder="Giờ bay mong muốn, yêu cầu phòng..."></div>
         <div style="font-size:13px;background:var(--hv-bg);padding:10px 12px;border-radius:10px;">
           Ngày: <strong>${dateVal}</strong> · Số khách: <strong>${guestsVal}</strong>
         </div>
-        <button type="submit" class="btn-pill-red" style="height:44px;">Xác nhận đặt ngay</button>
+        <div id="bk-err" style="display:none;color:#dc2626;font-size:13px;font-weight:600;"></div>
+        <button type="submit" id="bk-submit-btn" class="btn-pill-red" style="height:44px;">Xác nhận đặt ngay</button>
       </form>
     `);
 
-    document.getElementById('confirm-book-form')?.addEventListener('submit', (e) => {
+    document.getElementById('confirm-book-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const name = (document.getElementById('bk-name')?.value || '').trim();
+      const phone = (document.getElementById('bk-phone')?.value || '').trim();
+      const email = (document.getElementById('bk-email')?.value || '').trim();
+      const paymentMethod = document.getElementById('bk-payment')?.value || 'Chuyển khoản ngân hàng';
+      const notes = (document.getElementById('bk-notes')?.value || '').trim();
+      const errEl = document.getElementById('bk-err');
+
+      if (!isValidVnPhone(phone)) {
+        if (errEl) {
+          errEl.textContent = 'Vui lòng nhập số điện thoại hợp lệ (9–12 chữ số).';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+      if (errEl) errEl.style.display = 'none';
+
+      const btn = document.getElementById('bk-submit-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang lưu đơn hàng...';
+      }
+
       const code = 'EV' + Math.floor(100000 + Math.random() * 900000);
+      const delivery = await window.EVANUS_BACKEND.createBooking({
+        code,
+        category: catId,
+        itemName: item.name,
+        price: item.price,
+        date: dateVal,
+        guests: guestsVal,
+        customerName: name,
+        customerPhone: phone,
+        customerEmail: email,
+        paymentMethod,
+        notes
+      });
+
       state.bookings.unshift({
         code,
         itemName: item.name,
         price: item.price,
         date: dateVal,
-        guests: guestsVal
+        guests: guestsVal,
+        customerPhone: phone,
+        paymentMethod,
+        status: 'pending'
       });
       saveState();
-      closeModal();
       showToast(`Đặt thành công! Mã xác nhận của bạn: ${code}`);
       renderBookingHub(new URLSearchParams(`tab=${catId}`));
+      showBookingReceiptModal({
+        isLead: false,
+        code,
+        title: item.name,
+        price: item.price,
+        name,
+        phone,
+        email,
+        date: dateVal,
+        guests: guestsVal,
+        paymentMethod,
+        notes,
+        syncedCloud: delivery.syncedCloud,
+        channels: delivery.channels
+      });
     });
   };
 
@@ -2110,6 +2362,225 @@
   }
 
   // ========================================================================
+  // ADMIN ORDER & LEAD MANAGEMENT (#/quan-tri)
+  // ========================================================================
+  async function renderAdminPage() {
+    const app = document.getElementById('app');
+    const cfg = window.EVANUS_CONFIG || {};
+    const expectedPin = String(cfg.adminPin || '2026');
+    const isUnlocked = sessionStorage.getItem('evanus_admin_unlocked') === expectedPin;
+
+    if (!isUnlocked) {
+      app.innerHTML = `
+        <div class="container">
+          <nav class="breadcrumb"><a href="#/">🏠 Trang chủ</a> / <span class="current">Quản trị đơn hàng</span></nav>
+          <div class="hv-section" style="padding-top:16px;max-width:480px;margin:0 auto;">
+            <div class="booking-panel">
+              <h1 class="hv-h1" style="font-size:28px;margin-bottom:8px;">🔐 Đăng nhập Quản trị</h1>
+              <p style="font-size:14px;color:var(--hv-muted);margin-bottom:16px;">Nhập mã PIN quản trị (cấu hình trong <code>js/config.js</code>) để xem và xử lý đơn đặt tour.</p>
+              <form id="admin-pin-form" style="display:flex;flex-direction:column;gap:12px;">
+                <input type="password" inputmode="numeric" required id="admin-pin-input" class="form-control" placeholder="Nhập mã PIN...">
+                <div id="admin-pin-err" style="display:none;color:#dc2626;font-size:13px;font-weight:600;">Mã PIN chưa đúng.</div>
+                <button type="submit" class="btn-pill-red" style="height:44px;">Mở bảng quản trị</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('admin-pin-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = (document.getElementById('admin-pin-input')?.value || '').trim();
+        if (val === expectedPin) {
+          sessionStorage.setItem('evanus_admin_unlocked', expectedPin);
+          renderAdminPage();
+        } else {
+          const err = document.getElementById('admin-pin-err');
+          if (err) err.style.display = 'block';
+        }
+      });
+      return;
+    }
+
+    const backend = window.EVANUS_BACKEND;
+    const statusSummary = backend.getStatusSummary();
+    app.innerHTML = `
+      <div class="container">
+        <nav class="breadcrumb"><a href="#/">🏠 Trang chủ</a> / <span class="current">Quản trị đơn hàng</span></nav>
+        <div class="hv-section" style="padding-top:12px;">
+          <div class="admin-toolbar">
+            <div>
+              <h1 class="hv-h1" style="margin-bottom:4px;">Quản trị Đơn hàng &amp; Tư vấn</h1>
+              <div style="font-size:13.5px;color:var(--hv-muted);">
+                Trạng thái Database:
+                <strong style="color:${statusSummary.isCloudConnected ? 'var(--hv-green)' : 'var(--hv-red)'};">
+                  ${escapeHtml(statusSummary.labels.join(' + '))}
+                </strong>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button type="button" class="btn-pill-red" id="admin-export-csv">📥 Xuất CSV (Excel)</button>
+              <button type="button" class="btn-pill-outline" id="admin-lock-btn">🔒 Khóa lại</button>
+            </div>
+          </div>
+
+          <div id="admin-stats-box" class="admin-stats-grid"></div>
+
+          <div class="booking-panel">
+            <div class="tabs-bar">
+              <button type="button" class="tab-btn is-active" data-admin-tab="bookings">Đơn đặt dịch vụ (<span id="cnt-bookings">0</span>)</button>
+              <button type="button" class="tab-btn" data-admin-tab="leads">Yêu cầu tư vấn (<span id="cnt-leads">0</span>)</button>
+            </div>
+            <div id="admin-list-wrap">Đang tải dữ liệu...</div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('admin-lock-btn')?.addEventListener('click', () => {
+      sessionStorage.removeItem('evanus_admin_unlocked');
+      renderAdminPage();
+    });
+
+    let activeTab = 'bookings';
+    let bookings = await backend.fetchBookings();
+    let leads = await backend.fetchLeads();
+
+    function formatTime(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleString('vi-VN');
+      } catch {
+        return iso;
+      }
+    }
+
+    function renderAdminContent() {
+      const cntB = document.getElementById('cnt-bookings');
+      const cntL = document.getElementById('cnt-leads');
+      if (cntB) cntB.textContent = String(bookings.length);
+      if (cntL) cntL.textContent = String(leads.length);
+
+      const all = [...bookings, ...leads];
+      const pendingCnt = all.filter((x) => (x.status || 'pending') === 'pending').length;
+      const confirmedCnt = all.filter((x) => x.status === 'confirmed').length;
+      const doneCnt = all.filter((x) => x.status === 'completed').length;
+
+      const statsBox = document.getElementById('admin-stats-box');
+      if (statsBox) {
+        statsBox.innerHTML = `
+          <div class="admin-stat-card"><div class="admin-stat-num">${all.length}</div><div class="admin-stat-label">Tổng yêu cầu</div></div>
+          <div class="admin-stat-card"><div class="admin-stat-num">${pendingCnt}</div><div class="admin-stat-label">Chờ xác nhận</div></div>
+          <div class="admin-stat-card"><div class="admin-stat-num">${confirmedCnt}</div><div class="admin-stat-label">Đã xác nhận</div></div>
+          <div class="admin-stat-card"><div class="admin-stat-num">${doneCnt}</div><div class="admin-stat-label">Hoàn tất</div></div>
+        `;
+      }
+
+      const listWrap = document.getElementById('admin-list-wrap');
+      if (!listWrap) return;
+      const rows = activeTab === 'bookings' ? bookings : leads;
+      if (!rows.length) {
+        listWrap.innerHTML = `<div style="text-align:center;padding:24px;color:var(--hv-muted);">Chưa có dữ liệu trong mục này.</div>`;
+        return;
+      }
+
+      listWrap.innerHTML = rows
+        .map((r) => {
+          const title = activeTab === 'bookings' ? r.item_name : r.destination;
+          return `
+            <div class="admin-order-card">
+              <div class="admin-order-meta">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px;">
+                  <strong style="color:var(--hv-red);">${escapeHtml(r.code)}</strong>
+                  ${renderStatusBadge(r.status || 'pending')}
+                  <span style="font-size:12px;color:var(--hv-muted);">${escapeHtml(formatTime(r.created_at))}</span>
+                </div>
+                <div style="font-weight:700;font-size:15.5px;margin-bottom:4px;">${escapeHtml(title)} ${r.price ? `· <span style="color:var(--hv-red);">${escapeHtml(r.price)}</span>` : ''}</div>
+                <div style="font-size:13.5px;color:var(--hv-ink);">
+                  Khách: <strong>${escapeHtml(r.customer_name)}</strong> · SĐT: <a href="tel:${escapeHtml(r.customer_phone)}" style="color:var(--hv-red);font-weight:700;">${escapeHtml(r.customer_phone)}</a>
+                  ${r.customer_email ? ` · ${escapeHtml(r.customer_email)}` : ''}
+                </div>
+                <div style="font-size:13px;color:var(--hv-muted);margin-top:4px;">
+                  Ngày đi: ${escapeHtml(r.travel_date || 'Chưa chốt')} · Số khách: ${escapeHtml(r.guests)}
+                  ${r.payment_method ? ` · TT: ${escapeHtml(r.payment_method)}` : ''}
+                  ${r.notes ? `<br>Ghi chú: ${escapeHtml(r.notes)}` : ''}
+                </div>
+              </div>
+              <div class="admin-order-controls">
+                <select class="admin-status-select" data-order-code="${escapeHtml(r.code)}">
+                  ${Object.entries(STATUS_LABELS)
+                    .map(([k, v]) => `<option value="${k}" ${(r.status || 'pending') === k ? 'selected' : ''}>${v.text}</option>`)
+                    .join('')}
+                </select>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      listWrap.querySelectorAll('[data-order-code]').forEach((sel) => {
+        sel.addEventListener('change', async () => {
+          const code = sel.dataset.orderCode;
+          const nextStatus = sel.value;
+          if (activeTab === 'bookings') {
+            bookings = await backend.updateBookingStatus(code, nextStatus);
+          } else {
+            leads = await backend.updateLeadStatus(code, nextStatus);
+          }
+          renderAdminContent();
+          showToast(`Đã cập nhật trạng thái ${code}`);
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.adminTab;
+        document.querySelectorAll('[data-admin-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.adminTab === activeTab));
+        renderAdminContent();
+      });
+    });
+
+    document.getElementById('admin-export-csv')?.addEventListener('click', () => {
+      const rows = activeTab === 'bookings' ? bookings : leads;
+      if (!rows.length) {
+        showToast('Chưa có dữ liệu để xuất.');
+        return;
+      }
+      const cols = activeTab === 'bookings'
+        ? [
+            { key: 'code', label: 'Mã đơn' },
+            { key: 'item_name', label: 'Dịch vụ' },
+            { key: 'price', label: 'Giá' },
+            { key: 'customer_name', label: 'Khách hàng' },
+            { key: 'customer_phone', label: 'Số điện thoại' },
+            { key: 'customer_email', label: 'Email' },
+            { key: 'travel_date', label: 'Ngày đi' },
+            { key: 'guests', label: 'Số khách' },
+            { key: 'payment_method', label: 'Thanh toán' },
+            { key: 'notes', label: 'Ghi chú' },
+            { key: 'status', label: 'Trạng thái' },
+            { key: 'created_at', label: 'Thời gian tạo' }
+          ]
+        : [
+            { key: 'code', label: 'Mã tư vấn' },
+            { key: 'destination', label: 'Điểm đến / Tour' },
+            { key: 'customer_name', label: 'Khách hàng' },
+            { key: 'customer_phone', label: 'Số điện thoại' },
+            { key: 'customer_email', label: 'Email' },
+            { key: 'travel_date', label: 'Ngày đi' },
+            { key: 'guests', label: 'Số khách' },
+            { key: 'notes', label: 'Ghi chú' },
+            { key: 'status', label: 'Trạng thái' },
+            { key: 'created_at', label: 'Thời gian tạo' }
+          ];
+      backend.downloadCsv(`evanus-${activeTab}-${new Date().toISOString().slice(0, 10)}.csv`, rows, cols);
+      showToast('Đã tải xuống file CSV!');
+    });
+
+    renderAdminContent();
+  }
+
+  // ========================================================================
   // CLIENT-SIDE HASH ROUTER
   // ========================================================================
   function route() {
@@ -2148,6 +2619,8 @@
       renderBookingHub(params);
     } else if (path === '/yeu-thich') {
       renderFavoritesPage();
+    } else if (path === '/quan-tri') {
+      renderAdminPage();
     } else {
       renderInfoPage('Thông tin Chính thức · EVANUS Tourism');
     }

@@ -2569,6 +2569,180 @@ html[data-theme="dark"] .theme-toggle-btn .theme-icon-moon {
   text-align: center;
 }
 
+.footer-bottom-sep {
+  margin: 0 8px;
+  opacity: 0.45;
+}
+
+.footer-admin-link {
+  color: #94a3b8;
+  font-weight: 600;
+  transition: color var(--transition);
+}
+
+.footer-admin-link:hover {
+  color: #fbbf24;
+}
+
+/* Status Badges, Receipt & Admin Dashboard */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-badge--pending {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.status-badge--contacted {
+  background: rgba(6, 107, 187, 0.12);
+  color: var(--hv-red);
+  border: 1px solid rgba(6, 107, 187, 0.3);
+}
+
+.status-badge--confirmed {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.status-badge--completed {
+  background: rgba(10, 122, 110, 0.14);
+  color: #065f46;
+  border: 1px solid rgba(10, 122, 110, 0.35);
+}
+
+.status-badge--cancelled {
+  background: rgba(229, 57, 53, 0.12);
+  color: #b91c1c;
+  border: 1px solid rgba(229, 57, 53, 0.3);
+}
+
+html[data-theme="dark"] .status-badge--pending { color: #fbbf24; }
+html[data-theme="dark"] .status-badge--confirmed,
+html[data-theme="dark"] .status-badge--completed { color: #34d399; }
+html[data-theme="dark"] .status-badge--cancelled { color: #f87171; }
+
+.receipt-box {
+  background: var(--hv-bg);
+  border: 1px solid var(--hv-line);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  margin-bottom: 14px;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.receipt-row span:first-child {
+  color: var(--hv-muted);
+}
+
+.receipt-row strong {
+  color: var(--hv-ink);
+  text-align: right;
+}
+
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.admin-stat-card {
+  background: var(--surface-card);
+  border: 1px solid var(--hv-line);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-stat-num {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--hv-red);
+  line-height: 1.1;
+  margin-bottom: 4px;
+}
+
+.admin-stat-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--hv-muted);
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-order-card {
+  background: var(--hv-bg);
+  border: 1px solid var(--hv-line);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.admin-order-meta {
+  flex: 1;
+  min-width: 240px;
+}
+
+.admin-order-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.admin-status-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--hv-line);
+  background: var(--surface-card);
+  color: var(--hv-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .admin-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .admin-order-controls {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
 /* ==========================================================================
    FLOATING WIDGETS (Contact Stack + Back-to-Top) & MODALS
    ========================================================================== */
