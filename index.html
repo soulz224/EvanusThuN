@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>EVANUS Tourism Solution — Tour Du Lịch Nam Trung Bộ, Tây Nguyên &amp; Miền Nam</title>
+  <meta name="description" content="Công ty TNHH Giải Pháp Du Lịch EVANUS chuyên tour Nha Trang, Buôn Ma Thuột, Đà Lạt, Vũng Tàu, TP. Hồ Chí Minh, Phú Quốc và Đồng bằng sông Cửu Long.">
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('evanus_theme');
+        if (!savedTheme) {
+          var raw = localStorage.getItem('evanus_tourism_state_v2');
+          if (raw) savedTheme = JSON.parse(raw).theme;
+        }
+        if (savedTheme === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ======================================================================
+       HEADER (3-Tier Sticky Navigation matching vietnam.travel/vi/)
+       ====================================================================== -->
+  <header class="site-header" id="site-header">
+    <!-- Tier 1: Utility / Announcement Bar -->
+    <div class="hdr-utility">
+      <div class="container hdr-utility-inner">
+        <div class="hdr-notice">
+          <span class="hdr-notice-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 10v4a1 1 0 0 0 1 1h3l5 4V5L7 9H4a1 1 0 0 0-1 1zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          </span>
+          <span class="hdr-notice-text">EVANUS: Chuyên tour Nam Trung Bộ, Tây Nguyên, Vũng Tàu, TP.HCM, Phú Quốc &amp; Miền Tây</span>
+          <a href="#/diem-den" class="hdr-notice-link">Khám phá ngay →</a>
+        </div>
+
+        <div class="hdr-utility-right">
+          <div class="hdr-location-wrap">
+            <button type="button" class="hdr-location-btn" id="btn-location-toggle" aria-label="Chọn vị trí">
+              <span class="hdr-location-pin">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
+              </span>
+              <span class="hdr-location-label">
+                <small>Vị trí của bạn</small>
+                <strong id="hdr-city-name">Hồ Chí Minh</strong>
+              </span>
+            </button>
+            <button type="button" class="hdr-weather-pill" id="btn-weather-toggle" aria-label="Thời tiết hiện tại">
+              <span>☀️</span>
+              <span id="hdr-weather-text">HỒ CHÍ MINH 27°C</span>
+            </button>
+            <div class="hdr-popover" id="location-popover"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tier 2: Main Action Bar -->
+    <div class="hdr-main">
+      <div class="container hdr-main-inner">
+        <a href="#/" class="hdr-brand" aria-label="EVANUS Tourism Solution Trang chủ">
+          <img src="./logo-evanus.png" alt="EVANUS Tourism Solution" class="hdr-logo-img">
+        </a>
+
+        <div class="hdr-search-wrap">
+          <form class="hdr-search-form" id="hdr-search-form" role="search">
+            <input type="search" id="hdr-search-input" class="hdr-search-input" placeholder="Tìm kiếm" autocomplete="off" aria-label="Tìm kiếm điểm đến, trải nghiệm">
+            <button type="submit" class="hdr-search-submit" aria-label="Tìm kiếm">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+          </form>
+          <div class="hdr-search-suggestions" id="hdr-search-suggestions"></div>
+        </div>
+
+        <div class="hdr-actions">
+          <button type="button" class="theme-toggle-btn" id="btn-theme-toggle" aria-label="Chuyển sang chế độ tối" aria-pressed="false" title="Chuyển chế độ Sáng / Tối">
+            <span class="theme-icon-moon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </span>
+            <span class="theme-icon-sun" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+            </span>
+            <span class="theme-toggle-text" id="theme-toggle-label">Tối</span>
+          </button>
+
+          <a href="#/yeu-thich" class="hdr-icon-btn" aria-label="Yêu thích">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span class="hdr-badge" id="fav-count-badge" data-count="0">0</span>
+          </a>
+
+          <span class="hdr-divider hdr-auth-desktop"></span>
+          <div class="hdr-actions hdr-auth-desktop" id="hdr-auth-box"></div>
+
+          <button type="button" class="hdr-mobile-toggle" id="btn-mobile-menu" aria-label="Mở menu">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tier 3: Primary Navigation Bar -->
+    <nav class="hdr-nav-bar" aria-label="Điều hướng chính">
+      <div class="container">
+        <ul class="hdr-nav-list">
+          <li class="hdr-nav-item" data-mega="destinations">
+            <a href="#/diem-den" class="hdr-nav-link">
+              <span>ĐIỂM ĐẾN</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+          </li>
+          <li class="hdr-nav-item" data-mega="experiences">
+            <a href="#/trai-nghiem" class="hdr-nav-link">
+              <span>TRẢI NGHIỆM</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+          </li>
+          <li class="hdr-nav-item" data-mega="plan">
+            <a href="#/ke-hoach" class="hdr-nav-link">
+              <span>LÊN KẾ HOẠCH CHO CHUYẾN ĐI</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+          </li>
+          <li class="hdr-nav-item" data-mega="offers">
+            <a href="#/uu-dai" class="hdr-nav-link">
+              <span>ƯU ĐÃI DU LỊCH</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+          </li>
+          <li class="hdr-nav-item" data-mega="booking">
+            <a href="#/dat-chuyen-di" class="hdr-nav-link">
+              <span>ĐẶT CHUYẾN ĐI CỦA BẠN</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+          </li>
+        </ul>
+      </div>
+      <div class="mega-menu" id="mega-menu-container"></div>
+    </nav>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div class="mobile-drawer" id="mobile-drawer">
+    <div class="mobile-drawer-panel">
+      <div class="mobile-drawer-header">
+        <div class="mobile-drawer-logo-wrap">
+          <img src="./logo-evanus.png" alt="EVANUS Tourism Solution" style="height:44px;width:auto;">
+        </div>
+        <button type="button" id="btn-mobile-close" class="modal-close" style="position:static;" aria-label="Đóng menu">×</button>
+      </div>
+      <form class="mobile-drawer-search" id="mobile-search-form" role="search">
+        <input type="search" id="mobile-search-input" class="mobile-search-input" placeholder="Tìm điểm đến, tour, trải nghiệm..." autocomplete="off" aria-label="Tìm kiếm">
+        <button type="submit" class="mobile-search-submit" aria-label="Tìm kiếm">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+      </form>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <a href="#/" class="hdr-popover-item">Trang chủ</a>
+        <a href="#/diem-den" class="hdr-popover-item">Điểm đến</a>
+        <a href="#/trai-nghiem" class="hdr-popover-item">Trải nghiệm</a>
+        <a href="#/ke-hoach" class="hdr-popover-item">Lên kế hoạch cho chuyến đi</a>
+        <a href="#/ai-planner" class="hdr-popover-item">AI Trip Planner</a>
+        <a href="#/uu-dai" class="hdr-popover-item">Ưu đãi du lịch</a>
+        <a href="#/dat-chuyen-di" class="hdr-popover-item">Đặt chuyến đi của bạn</a>
+        <a href="#/yeu-thich" class="hdr-popover-item">Yêu thích</a>
+      </div>
+      <div class="mobile-auth-row" id="mobile-auth-box"></div>
+      <div class="mobile-theme-row">
+        <span>Giao diện hiển thị</span>
+        <button type="button" class="theme-toggle-btn" id="btn-mobile-theme-toggle" aria-label="Chuyển sang chế độ tối" aria-pressed="false">
+          <span class="theme-icon-moon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </span>
+          <span class="theme-icon-sun" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </span>
+          <span id="mobile-theme-toggle-label">Chế độ tối</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       DYNAMIC PAGE MOUNT
+       ====================================================================== -->
+  <main id="app" role="main"></main>
+
+  <!-- ======================================================================
+       FOOTER (EVANUS Dark Navy 3-Column Layout)
+       ====================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <!-- Column 1: Company Info -->
+      <div class="footer-col">
+        <a href="#/" aria-label="EVANUS Tourism Solution" class="footer-logo-box">
+          <img src="./logo-evanus.png" alt="EVANUS Tourism Solution" class="footer-logo-img">
+        </a>
+        <p class="footer-about">
+          Công ty TNHH Giải Pháp Du Lịch EVANUS (EVANUS Tourism Solution Co., Ltd) - Đối tác tin cậy cung cấp các tour du lịch trọn gói, nghỉ dưỡng cao cấp và giải pháp lữ hành chuyên nghiệp.
+        </p>
+        <div class="footer-contact-lines">
+          <div><strong>Trụ sở chính:</strong> Số 11 Lê Lai, Đắk Lắk</div>
+          <div><strong>Hotline:</strong> <a href="tel:0924108708" class="footer-hotline">0924 108 708</a></div>
+          <div><strong>Email:</strong> <a href="mailto:evanustourismsolution@gmail.com">evanustourismsolution@gmail.com</a></div>
+        </div>
+      </div>
+
+      <!-- Column 2: Domestic Tours -->
+      <div class="footer-col">
+        <h4>Tour Du Lịch Trong Nước</h4>
+        <ul class="footer-links">
+          <li><a href="#/diem-den/nha-trang">Du lịch Biển Đảo: Nha Trang - Vịnh Ninh Vân</a></li>
+          <li><a href="#/diem-den/buon-ma-thuot">Du lịch Tây Nguyên: Buôn Ma Thuột - Đà Lạt</a></li>
+          <li><a href="#/diem-den/vung-tau">Du lịch Nghỉ Dưỡng: Vũng Tàu - Hồ Tràm - Côn Đảo</a></li>
+          <li><a href="#/diem-den/ho-chi-minh-city">Du lịch Đô Thị: TP. Hồ Chí Minh - Tây Ninh - Đồng Nai</a></li>
+          <li><a href="#/diem-den/phu-quoc">Du lịch Biển &amp; Miền Tây: Phú Quốc - Cần Thơ - Cà Mau</a></li>
+        </ul>
+      </div>
+
+      <!-- Column 3: Offices & Branches -->
+      <div class="footer-col">
+        <h4>Văn Phòng &amp; Chi Nhánh</h4>
+        <div class="footer-offices">
+          <div class="footer-office-card">
+            <div class="footer-office-title">Đắk Lắk (Trụ sở chính)</div>
+            <div class="footer-office-addr">Số 11 Lê Lai, Đắk Lắk</div>
+            <a href="tel:0924108708" class="footer-office-phone">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>0924 108 708</span>
+            </a>
+          </div>
+          <div class="footer-office-card">
+            <div class="footer-office-title">Chi nhánh TP. Hồ Chí Minh</div>
+            <div class="footer-office-addr">879/66 Hương Lộ 2, Bình Trị Đông, TP.HCM</div>
+            <a href="tel:0924108708" class="footer-office-phone">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              <span>0924 108 708</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="footer-mid-bar">
+        <div class="footer-payments">
+          <span>Phương thức thanh toán:</span>
+          <span class="pay-badge">VNPAY</span>
+          <span class="pay-badge">VISA</span>
+          <span class="pay-badge">MasterCard</span>
+          <span class="pay-badge">Chuyển Khoản</span>
+        </div>
+        <div class="footer-trust-badges">
+          <span class="trust-badge trust-badge--gold">Top 10 Lữ Hành Uy Tín</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="container">
+        <div class="footer-copyright">© 2026 Bản quyền thuộc về EVANUS TOURISM.</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       FLOATING WIDGETS (Contact: Instagram, Facebook, Zalo, Call + Back-to-Top) + MODALS
+       ====================================================================== -->
+  <div class="floating-widgets">
+    <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="float-contact-btn float-ig-btn" id="contact-ig-link" aria-label="Instagram">
+      <span class="float-contact-tooltip">Instagram</span>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+    </a>
+    <a href="https://www.facebook.com/evanustourismsolutions" target="_blank" rel="noopener noreferrer" class="float-contact-btn float-fb-btn" id="contact-fb-link" aria-label="Facebook">
+      <span class="float-contact-tooltip">Fanpage Facebook EVANUS</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/></svg>
+    </a>
+    <a href="https://zalo.me/0924108708" target="_blank" rel="noopener noreferrer" class="float-contact-btn float-zalo-btn" id="contact-zalo-link" aria-label="Chat Zalo">
+      <span class="float-contact-tooltip">Chat Zalo: 0924 108 708</span>
+      <span class="zalo-text">Zalo</span>
+    </a>
+    <a href="tel:0924108708" class="float-contact-btn float-phone-btn" id="contact-phone-link" aria-label="Gọi điện thoại">
+      <span class="float-contact-tooltip" id="contact-phone-tooltip">Gọi ngay: 0924 108 708</span>
+      <svg class="phone-ring-icon" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+    </a>
+    <button type="button" class="float-top-btn" id="btn-back-to-top" title="Lên đầu trang" aria-label="Lên đầu trang">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>
+    </button>
+  </div>
+
+  <div class="modal-backdrop" id="global-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="global-modal-close" aria-label="Đóng">×</button>
+      <div id="global-modal-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/svg-map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
